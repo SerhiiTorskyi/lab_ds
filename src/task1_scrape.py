@@ -22,7 +22,12 @@ def fetch_wikipedia_page(url: str) -> str:
         requests.HTTPError: If the HTTP request returned an unsuccessful status code.
         requests.RequestException: If there was a network error.
     """
-    pass
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    }
+    response = requests.get(url, headers=headers)
+    response.raise_for_status()
+    return response.text
 
 
 def extract_title(soup: BeautifulSoup) -> str:
@@ -35,7 +40,10 @@ def extract_title(soup: BeautifulSoup) -> str:
     Returns:
         str: The title of the page.
     """
-    pass
+    heading = soup.find('h1', id='firstHeading')
+    if heading:
+        return heading.get_text(strip=True)
+    raise ValueError("Title element with id='firstHeading' not found.")
 
 
 def extract_first_sentence(soup: BeautifulSoup) -> str:
@@ -48,7 +56,12 @@ def extract_first_sentence(soup: BeautifulSoup) -> str:
     Returns:
         str: The first sentence of the first paragraph.
     """
-    pass
+    for p in soup.find_all('p'):
+        text = p.get_text(strip=True)
+        if text:
+            first_sentence = text.split('.')[0].strip() + '.'
+            return first_sentence
+    raise ValueError("No non-empty paragraph found.")
 
 
 if __name__ == "__main__":

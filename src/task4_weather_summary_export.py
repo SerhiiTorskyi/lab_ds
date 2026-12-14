@@ -1,5 +1,5 @@
 import csv
-from typing import Dict, List, Union, TextIO
+from typing import Dict, List, Union, TextIO, Any
 
 try:
     from .utils import load_json
@@ -7,7 +7,7 @@ except ImportError:
     from utils import load_json
 
 
-def summarize_weather_data(data: List[Dict[str, any]]) -> Dict[str, float]:
+def summarize_weather_data(data: List[Dict[str, Any]]) -> Dict[str, float]:
     """
     Summarize the weather data across all days.
 
@@ -17,10 +17,42 @@ def summarize_weather_data(data: List[Dict[str, any]]) -> Dict[str, float]:
     Returns:
         dict: A summary of the key metrics across all days.
     """
-    pass
+    if not data:
+        return {
+            "average_max_temp": 0.0,
+            "average_min_temp": 0.0,
+            "total_precipitation": 0.0,
+            "average_wind_speed": 0.0,
+            "average_humidity": 0.0,
+            "hot_days": 0,
+            "windy_days": 0,
+            "rainy_days": 0
+        }
+
+    num_days = len(data)
+    avg_max_temp = sum(day["max_temperature"] for day in data) / num_days
+    avg_min_temp = sum(day["min_temperature"] for day in data) / num_days
+    total_precip = sum(day["precipitation"] for day in data)
+    avg_wind = sum(day["wind_speed"] for day in data) / num_days
+    avg_humidity = sum(day["humidity"] for day in data) / num_days
+
+    hot_days = sum(1 for day in data if day["max_temperature"] > 30)
+    windy_days = sum(1 for day in data if day["wind_speed"] > 15)
+    rainy_days = sum(1 for day in data if day["precipitation"] > 0)
+
+    return {
+        "average_max_temp": avg_max_temp,
+        "average_min_temp": avg_min_temp,
+        "total_precipitation": total_precip,
+        "average_wind_speed": avg_wind,
+        "average_humidity": avg_humidity,
+        "hot_days": hot_days,
+        "windy_days": windy_days,
+        "rainy_days": rainy_days
+    }
 
 
-def export_to_csv(data: List[Dict[str, any]], file: Union[str, TextIO]) -> None:
+def export_to_csv(data: List[Dict[str, Any]], file: Union[str, TextIO]) -> None:
     """
     Export the summarized weather data to a CSV file or file-like object.
 
@@ -33,17 +65,39 @@ def export_to_csv(data: List[Dict[str, any]], file: Union[str, TextIO]) -> None:
 
     def write_data(writer: csv.DictWriter) -> None:
         """Helper function to write rows to the CSV.
-        
+
         Args:
             writer (csv.DictWriter): The CSV writer object.
         """
-        pass
+        writer.writeheader()
+        for day in data:
+            writer.writerow({
+                "Date": day["date"],
+                "Max Temperature": day["max_temperature"],
+                "Min Temperature": day["min_temperature"],
+                "Precipitation": day["precipitation"],
+                "Wind Speed": day["wind_speed"],
+                "Humidity": day["humidity"],
+                "Weather Description": day["weather_description"],
+                "Is Hot Day": day["max_temperature"] > 30,
+                "Is Windy Day": day["wind_speed"] > 15,
+                "Is Rainy Day": day["precipitation"] > 0
+            })
+
+    if isinstance(file, str):
+        with open(file, mode='w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=headers)
+            write_data(writer)
+    else:
+        writer = csv.DictWriter(file, fieldnames=headers)
+        write_data(writer)
 
 
 if __name__ == "__main__":
     try:
         # Load the JSON data
         import os
+
         # Get the directory where this script is located
         script_dir = os.path.dirname(os.path.abspath(__file__))
         json_path = os.path.join(script_dir, "tokyo_weather_complex.json")

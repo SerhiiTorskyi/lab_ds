@@ -1,5 +1,5 @@
 import requests
-from typing import Dict
+from typing import Dict, Any
 
 try:
     from .utils import save_to_json
@@ -7,7 +7,7 @@ except ImportError:
     from utils import save_to_json
 
 
-def fetch_weather_data() -> Dict[str, any]:
+def fetch_weather_data() -> Dict[str, Any]:
     """
     Fetch the maximum temperature forecast for Tokyo using the Open-Meteo API.
 
@@ -21,8 +21,19 @@ def fetch_weather_data() -> Dict[str, any]:
     """
     url = ("https://api.open-meteo.com/v1/forecast?latitude=35.6895&longitude=139.6917"
            "&daily=temperature_2m_max&timezone=Asia/Tokyo")
-    
-    pass
+
+    response = requests.get(url)
+    response.raise_for_status()
+    data = response.json()
+
+    daily = data["daily"]
+    date = daily["time"][0]
+    max_temp = daily["temperature_2m_max"][0]
+
+    return {
+        "date": date,
+        "max_temperature": max_temp
+    }
 
 
 if __name__ == "__main__":
